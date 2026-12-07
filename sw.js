@@ -1,6 +1,6 @@
 // Guarda solo el "cascarón" de la app (esta página e íconos). Tus datos NUNCA se guardan aquí:
 // siguen viviendo en tu hoja de Google y en tu Drive.
-var CACHE = "auditorias-v1";
+var CACHE = "auditorias-v2";
 var ARCHIVOS = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", function (e) {

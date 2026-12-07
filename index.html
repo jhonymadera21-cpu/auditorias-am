@@ -32,6 +32,20 @@
   input{width:min(440px,100%);box-sizing:border-box;font-size:16px;padding:12px 14px;border:1px solid var(--linea);border-radius:12px;background:transparent;color:inherit}
   button{font-size:17px;font-weight:600;padding:12px 26px;border:0;border-radius:12px;background:var(--rojo);color:#fff}
   .err{color:var(--rojo);min-height:1.2em}
+  /* impresión: la app manda el documento y aquí se imprime (en el iPad no se puede imprimir desde dentro del marco) */
+  #imp{position:fixed;inset:0;z-index:20;background:#525659;overflow:auto;-webkit-overflow-scrolling:touch}
+  #imp .barra{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top));background:#323639;color:#fff}
+  #imp .barra b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #imp .barra button{font-size:16px;padding:10px 18px}
+  #imp .barra .sec{background:#fff;color:#1D1F23}
+  #imp .hoja{background:#fff;width:min(860px,96vw);margin:16px auto 40px;box-shadow:0 2px 12px rgba(0,0,0,.45)}
+  @media print{
+    html,body{height:auto!important;overflow:visible!important;background:#fff!important}
+    body>*:not(#imp){display:none!important}
+    #imp{position:static;background:#fff;overflow:visible}
+    #imp .barra{display:none!important}
+    #imp .hoja{width:auto;margin:0;box-shadow:none}
+  }
 </style>
 </head>
 <body>
@@ -92,6 +106,29 @@
     abrir(u);
   }
   window.addEventListener("offline", function () { if ($("app").classList.contains("oculto")) { $("cargando").classList.add("oculto"); $("sinRed").classList.remove("oculto"); } });
+
+  // Impresión: la app (dentro del marco) manda el documento ya armado; se muestra aquí y se imprime desde la página principal.
+  function cerrarImp() { var v = $("imp"); if (v) v.remove(); }
+  window.addEventListener("message", function (e) {
+    var d = e.data, host = "";
+    try { host = new URL(e.origin).hostname; } catch (x) { return; }
+    if (!/\.googleusercontent\.com$/.test(host) && host !== "script.google.com") return;
+    if (!d || d.tipo !== "auditorias-imprimir" || typeof d.html !== "string") return;
+    try { e.source.postMessage({ tipo: "auditorias-imprimir-ok" }, e.origin); } catch (x) {}
+    cerrarImp();
+    var v = document.createElement("div"); v.id = "imp";
+    var barra = document.createElement("div"); barra.className = "barra";
+    var t = document.createElement("b"); t.textContent = d.titulo || "Imprimir";
+    var bi = document.createElement("button"); bi.textContent = "🖨 Imprimir"; bi.onclick = function () { window.print(); };
+    var bc = document.createElement("button"); bc.className = "sec"; bc.textContent = "Cerrar"; bc.onclick = cerrarImp;
+    barra.appendChild(t); barra.appendChild(bi); barra.appendChild(bc);
+    var hoja = document.createElement("div"); hoja.className = "hoja";
+    // los estilos de la app quedan aislados en una "sombra" para no mover esta página
+    var raiz = hoja.attachShadow ? hoja.attachShadow({ mode: "open" }) : hoja;
+    raiz.innerHTML = "<style>" + String(d.css || "").replace(/:root/g, ":host") + "</style>" + d.html;
+    v.appendChild(barra); v.appendChild(hoja); document.body.appendChild(v);
+    setTimeout(function () { try { window.print(); } catch (x) {} }, 700);
+  });
 
   var u = leer();
   if (u) abrir(u); else { $("cargando").classList.add("oculto"); $("config").classList.remove("oculto"); }
